@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Onboarding Agent</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5;
+        }
+        .confetti {
+            position: absolute;
+            width: 8px;
+            height: 16px;
+            background-color: #f00;
+            opacity: 0.7;
+            animation: confetti-fall 2s ease-out forwards;
+        }
+        @keyframes confetti-fall {
+            0% { transform: translateY(-100px) rotateZ(0deg); }
+            100% { transform: translateY(100vh) rotateZ(720deg); }
+        }
+        .step-item {
+            transition: all 0.3s ease-in-out;
+        }
+        .step-item.locked {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        .step-item .icon-container {
+            transition: all 0.3s ease-in-out;
+        }
+        .step-item.completed .icon-container {
+            background-color: #4ade80 !important;
+            color: white !important;
+        }
+        .step-item.active .icon-container {
+            background-color: #3b82f6 !important;
+            color: white !important;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- Main Application Container -->
+    <div id="app" class="min-h-screen flex flex-col items-center justify-center p-4">
+        
+        <!-- View Toggle -->
+        <div class="w-full max-w-4xl mx-auto mb-4 bg-white p-2 rounded-xl shadow-md flex justify-center space-x-2">
+            <button id="showDistributorView" class="px-4 py-2 rounded-lg font-semibold text-sm w-full bg-blue-500 text-white">Distributor Journey</button>
+            <button id="showVendorView" class="px-4 py-2 rounded-lg font-semibold text-sm w-full bg-gray-200 text-gray-700">Vendor Cockpit</button>
+        </div>
+
+        <!-- Distributor Onboarding View -->
+        <div id="distributorView" class="w-full">
+            <div class="bg-white rounded-2xl shadow-xl p-6 md:p-8 max-w-2xl mx-auto">
+                <div class="text-center mb-6">
+                    <h1 class="text-3xl font-bold text-gray-900">Welcome to the Team, <span id="distributorName">Distributor</span>!</h1>
+                    <p class="text-gray-500 mt-2">Let's get you set up. Your journey starts now.</p>
+                </div>
+                
+                <!-- Progress Bar -->
+                <div class="mb-8">
+                    <div class="flex justify-between items-center mb-1 text-sm font-medium text-gray-600">
+                        <span>Progress</span>
+                        <span id="progressText">0%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2.5">
+                        <div id="progressBar" class="bg-blue-600 h-2.5 rounded-full" style="width: 0%; transition: width 0.5s ease-in-out;"></div>
+                    </div>
+                </div>
+
+                <!-- AI Nudge -->
+                <div id="aiNudge" class="bg-blue-50 border-l-4 border-blue-400 text-blue-800 p-4 rounded-r-lg mb-8">
+                    <p class="font-semibold">A quick note from your AI Agent:</p>
+                    <p id="aiNudgeText" class="text-sm">Let's make it official! ✨ Please review and sign the contract below to unlock the next steps.</p>
+                </div>
+
+                <!-- Onboarding Steps -->
+                <div id="onboardingSteps" class="space-y-4">
+                    <!-- Steps will be dynamically inserted here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Vendor Cockpit View -->
+        <div id="vendorView" class="w-full max-w-5xl mx-auto hidden">
+            <div class="bg-white rounded-2xl shadow-xl p-6 md:p-8">
+                <h1 class="text-3xl font-bold text-center text-gray-900 mb-6">Onboarding Cockpit</h1>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    
+                    <!-- Trigger Onboarding -->
+                    <div class="lg:col-span-1 bg-gray-50 p-6 rounded-xl border">
+                        <h2 class="text-xl font-semibold mb-4">Trigger New Onboarding</h2>
+                        <form id="addDistributorForm" class="space-y-4">
+                            <div>
+                                <label for="newDistributorName" class="block text-sm font-medium text-gray-700">Distributor Name</label>
+                                <input type="text" id="newDistributorName" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                            </div>
+                            <div>
+                                <label for="newDistributorLocation" class="block text-sm font-medium text-gray-700">Location</label>
+                                <select id="newDistributorLocation" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md">
+                                    <option>New York</option>
+                                    <option>Berlin</option>
+                                    <option>Tokyo</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="w-full bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700 transition duration-300">Send Welcome Link</button>
+                        </form>
+                    </div>
+
+                    <!-- Progress Leaderboard -->
+                    <div class="lg:col-span-2 bg-gray-50 p-6 rounded-xl border">
+                        <h2 class="text-xl font-semibold mb-4">Progress Leaderboard</h2>
+                        <div id="leaderboard" class="space-y-3">
+                            <!-- Leaderboard will be dynamically inserted here -->
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Distributor Tracking Table -->
+                <div class="mt-8">
+                     <h2 class="text-xl font-semibold mb-4">Distributor Tracking</h2>
+                     <div class="overflow-x-auto">
+                        <table class="min-w-full bg-white border-separate" style="border-spacing: 0 0.5rem;">
+                            <thead class="bg-gray-100">
+                                <tr>
+                                    <th class="p-3 text-left text-sm font-semibold text-gray-600 rounded-l-lg">Distributor</th>
+                                    <th class="p-3 text-left text-sm font-semibold text-gray-600">Location</th>
+                                    <th class="p-3 text-left text-sm font-semibold text-gray-600">Progress</th>
+                                    <th class="p-3 text-left text-sm font-semibold text-gray-600 rounded-r-lg">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="distributorTableBody">
+                                <!-- Distributor rows will be dynamically inserted here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Confetti Container -->
+    <div id="confetti-container" class="fixed top-0 left-0 w-full h-full pointer-events-none z-50"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- DATA ---
+            // In a real app, this would come from a database.
+            let distributors = [
+                { id: 1, name: 'Cyberdyne Systems', location: 'New York', currentStep: 1, steps: [
+                    { name: 'Sign Contract', completed: true, active: false },
+                    { name: 'Access Tools & Portal', completed: false, active: true },
+                    { name: 'Complete Initial Training', completed: false, active: false }
+                ]},
+                { id: 2, name: 'Stark Industries', location: 'Tokyo', currentStep: 2, steps: [
+                    { name: 'Sign Contract', completed: true, active: false },
+                    { name: 'Access Tools & Portal', completed: true, active: false },
+                    { name: 'Complete Initial Training', completed: false, active: true }
+                ]},
+                { id: 3, name: 'Wayne Enterprises', location: 'Berlin', currentStep: 0, steps: [
+                    { name: 'Sign Contract', completed: false, active: true },
+                    { name: 'Access Tools & Portal', completed: false, active: false },
+                    { name: 'Complete Initial Training', completed: false, active: false }
+                ]},
+                { id: 4, name: 'Acme Corporation', location: 'New York', currentStep: 3, steps: [
+                    { name: 'Sign Contract', completed: true, active: false },
+                    { name: 'Access Tools & Portal', completed: true, active: false },
+                    { name: 'Complete Initial Training', completed: true, active: false }
+                ]},
+            ];
+
+            let activeDistributorId = 1; // The distributor currently using the portal
+
+            // --- UI ELEMENTS ---
+            const distributorView = document.getElementById('distributorView');
+            const vendorView = document.getElementById('vendorView');
+            const showDistributorBtn = document.getElementById('showDistributorView');
+            const showVendorBtn = document.getElementById('showVendorView');
+            const distributorNameEl = document.getElementById('distributorName');
+            const progressTextEl = document.getElementById('progressText');
+            const progressBarEl = document.getElementById('progressBar');
+            const aiNudgeTextEl = document.getElementById('aiNudgeText');
+            const onboardingStepsContainer = document.getElementById('onboardingSteps');
+            const distributorTableBody = document.getElementById('distributorTableBody');
+            const addDistributorForm = document.getElementById('addDistributorForm');
+            const leaderboardContainer = document.getElementById('leaderboard');
+
+            // --- AI NUDGES ---
+            const nudges = [
+                "Let's make it official! ✨ Please review and sign the contract below to unlock the next steps.",
+                "Welcome to the inner circle! 🚀 Here’s your one-click access to our community and resources. Go ahead and log in!",
+                "Time to power up! 🧠 Click here for your first training module. Let me know once you're done.",
+                "Congratulations! 🎉 You're all set. Welcome aboard, we're thrilled to have you."
+            ];
+
+            // --- RENDER FUNCTIONS ---
+            const renderDistributorView = () => {
+                const distributor = distributors.find(d => d.id === activeDistributorId);
+                if (!distributor) return;
+
+                distributorNameEl.textContent = distributor.name;
+
+                const progress = distributor.currentStep / distributor.steps.length * 100;
+                progressTextEl.textContent = `${Math.round(progress)}%`;
+                progressBarEl.style.width = `${progress}%`;
+
+                aiNudgeTextEl.textContent = nudges[distributor.currentStep];
+                
+                onboardingStepsContainer.innerHTML = '';
+                distributor.steps.forEach((step, index) => {
+                    const isLocked = index > distributor.currentStep;
+                    const isActive = step.active;
+                    const isCompleted = step.completed;
+
+                    const stepElement = document.createElement('div');
+                    stepElement.className = `step-item flex items-start p-4 bg-gray-50 rounded-lg border ${isLocked ? 'locked' : ''} ${isActive ? 'border-blue-500' : ''} ${isCompleted ? 'border-green-400' : ''}`;
+                    
+                    const iconClass = isCompleted ? 'bg-green-400 text-white' : (isActive ? 'bg-blue-500 text-white' : 'bg-gray-300 text-gray-600');
+                    
+                    let content = `
+                        <div class="icon-container flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center mr-4 ${iconClass}">
+                            ${isCompleted ? 
+                                `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>` : 
+                                `<span>${index + 1}</span>`
+                            }
+                        </div>
+                        <div class="flex-grow">
+                            <h3 class="font-semibold text-lg">${step.name}</h3>
+                    `;
+
+                    if (isActive) {
+                        content += `<p class="text-sm text-gray-500 mb-3">${getStepDescription(index)}</p>`;
+                        content += `<button data-step-index="${index}" class="complete-step-btn bg-blue-500 text-white text-sm font-semibold px-4 py-2 rounded-lg hover:bg-blue-600">Mark as Complete</button>`;
+                    } else if (isCompleted) {
+                        content += `<p class="text-sm text-green-600">Completed!</p>`;
+                    } else {
+                         content += `<p class="text-sm text-gray-400">Complete previous steps to unlock.</p>`;
+                    }
+
+                    content += `</div>`;
+                    stepElement.innerHTML = content;
+                    onboardingStepsContainer.appendChild(stepElement);
+                });
+            };
+            
+            const renderVendorView = () => {
+                distributorTableBody.innerHTML = '';
+                distributors.forEach(d => {
+                    const progress = d.currentStep / d.steps.length * 100;
+                    const isStalled = d.currentStep < d.steps.length && Math.random() > 0.8; // Simulate stalled status
+                    const isComplete = progress === 100;
+
+                    const statusBg = isComplete ? 'bg-green-100 text-green-800' : (isStalled ? 'bg-yellow-100 text-yellow-800' : 'bg-blue-100 text-blue-800');
+                    const statusText = isComplete ? 'Completed' : (isStalled ? 'Stalled' : 'In Progress');
+
+                    const row = document.createElement('tr');
+                    row.className = 'bg-white shadow-sm';
+                    row.innerHTML = `
+                        <td class="p-3 font-medium text-gray-900 rounded-l-lg">${d.name}</td>
+                        <td class="p-3 text-gray-700">${d.location}</td>
+                        <td class="p-3 text-gray-700">
+                            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                <div class="bg-blue-600 h-2.5 rounded-full" style="width: ${progress}%"></div>
+                            </div>
+                        </td>
+                        <td class="p-3 rounded-r-lg">
+                            <span class="px-2 py-1 text-xs font-medium rounded-full ${statusBg}">${statusText}</span>
+                        </td>
+                    `;
+                    distributorTableBody.appendChild(row);
+                });
+
+                renderLeaderboard();
+            };
+
+            const renderLeaderboard = () => {
+                const locations = ['New York', 'Berlin', 'Tokyo'];
+                const leaderboardData = locations.map(location => {
+                    const total = distributors.filter(d => d.location === location).length;
+                    const completed = distributors.filter(d => d.location === location && d.currentStep === d.steps.length).length;
+                    return { location, completed, total, percentage: total > 0 ? (completed / total) * 100 : 0 };
+                }).sort((a, b) => b.percentage - a.percentage);
+
+                leaderboardContainer.innerHTML = '';
+                leaderboardData.forEach(data => {
+                    const item = document.createElement('div');
+                    item.innerHTML = `
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="font-semibold">${data.location}</span>
+                            <span class="text-sm text-gray-500">${data.completed} / ${data.total} completed</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5">
+                            <div class="bg-green-500 h-2.5 rounded-full" style="width: ${data.percentage}%"></div>
+                        </div>
+                    `;
+                    leaderboardContainer.appendChild(item);
+                });
+            };
+
+            const getStepDescription = (index) => {
+                const descriptions = [
+                    'Please review the attached contract and use our e-signature tool to sign.',
+                    'Use the provided links and temporary password to access Slack and the Distributor Portal.',
+                    'Go through the introductory training materials to get familiar with our products and processes.'
+                ];
+                return descriptions[index] || '';
+            };
+
+
+            // --- EVENT LISTENERS & LOGIC ---
+            function switchView(viewToShow) {
+                if (viewToShow === 'distributor') {
+                    distributorView.classList.remove('hidden');
+                    vendorView.classList.add('hidden');
+                    showDistributorBtn.classList.add('bg-blue-500', 'text-white');
+                    showDistributorBtn.classList.remove('bg-gray-200', 'text-gray-700');
+                    showVendorBtn.classList.add('bg-gray-200', 'text-gray-700');
+                    showVendorBtn.classList.remove('bg-blue-500', 'text-white');
+                } else {
+                    vendorView.classList.remove('hidden');
+                    distributorView.classList.add('hidden');
+                    showVendorBtn.classList.add('bg-blue-500', 'text-white');
+                    showVendorBtn.classList.remove('bg-gray-200', 'text-gray-700');
+                    showDistributorBtn.classList.add('bg-gray-200', 'text-gray-700');
+                    showDistributorBtn.classList.remove('bg-blue-500', 'text-white');
+                }
+            }
+
+            showDistributorBtn.addEventListener('click', () => switchView('distributor'));
+            showVendorBtn.addEventListener('click', () => switchView('vendor'));
+            
+            onboardingStepsContainer.addEventListener('click', (e) => {
+                if (e.target.classList.contains('complete-step-btn')) {
+                    const distributor = distributors.find(d => d.id === activeDistributorId);
+                    if (!distributor) return;
+
+                    if(distributor.currentStep < distributor.steps.length) {
+                        distributor.steps[distributor.currentStep].completed = true;
+                        distributor.steps[distributor.currentStep].active = false;
+                        distributor.currentStep++;
+
+                        if(distributor.currentStep < distributor.steps.length) {
+                            distributor.steps[distributor.currentStep].active = true;
+                        }
+                        
+                        triggerConfetti();
+                        renderDistributorView();
+                        renderVendorView();
+                    }
+                }
+            });
+
+            addDistributorForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('newDistributorName').value;
+                const location = document.getElementById('newDistributorLocation').value;
+
+                const newDistributor = {
+                    id: distributors.length + 1,
+                    name: name,
+                    location: location,
+                    currentStep: 0,
+                    steps: [
+                        { name: 'Sign Contract', completed: false, active: true },
+                        { name: 'Access Tools & Portal', completed: false, active: false },
+                        { name: 'Complete Initial Training', completed: false, active: false }
+                    ]
+                };
+                distributors.push(newDistributor);
+                renderVendorView();
+                addDistributorForm.reset();
+            });
+
+            // --- FUN STUFF ---
+            const triggerConfetti = () => {
+                const container = document.getElementById('confetti-container');
+                for (let i = 0; i < 50; i++) {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    const colors = ['#f44336', '#e91e63', '#9c27b0', '#673ab7', '#3f51b5', '#2196f3', '#03a9f4', '#00bcd4', '#009688', '#4caf50', '#8bc34a', '#cddc39', '#ffeb3b', '#ffc107', '#ff9800', '#ff5722'];
+                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.left = `${Math.random() * 100}vw`;
+                    confetti.style.animationDelay = `${Math.random() * 0.5}s`;
+                    container.appendChild(confetti);
+                    setTimeout(() => confetti.remove(), 2000);
+                }
+            }
+
+            // --- INITIAL RENDER ---
+            renderDistributorView();
+            renderVendorView();
+        });
+    </script>
+</body>
+</html>
